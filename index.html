@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plumb Line Camera Box</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: instrument-panel page. Viewer on the left, spec rail on the right; stacks on phones. */
+:root{
+  --bg:#eef0f0; --panel:#ffffff; --fg:#1d2023; --muted:#5d646b; --line:#d6dadc;
+  --graphite:#07131f; --chalk:#dcdedc; --signal:#087f77; --stage:#e6e9ea;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#16181a; --panel:#1e2124; --fg:#e8eaeb; --muted:#9aa1a7; --line:#2f3337; --stage:#202326; color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16181a; --panel:#1e2124; --fg:#e8eaeb; --muted:#9aa1a7; --line:#2f3337; --stage:#202326; color-scheme:dark}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:22px}
+header{display:grid;gap:6px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(26px,4vw,38px);margin:0;line-height:1.15;text-wrap:balance}
+h1 .pl{display:inline-block;width:3px;height:.9em;background:var(--signal);margin:0 .35em -.08em 0;border-radius:1px}
+.lede{color:var(--muted);max-width:68ch;margin:0}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--stage);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+#view{width:100%;aspect-ratio:4/3.4;display:block;touch-action:none}
+.status{position:absolute;inset:auto 12px 12px auto;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel)}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button,.tog{font:500 13px var(--body);color:var(--fg);background:transparent;border:0;padding:8px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--graphite);color:#fff}
+.tog{border:1px solid var(--line);border-radius:7px}
+.tog[aria-pressed="true"]{border-color:var(--signal);box-shadow:inset 3px 0 0 var(--signal)}
+button:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.hint{font-size:12px;color:var(--muted);padding:0 12px 12px;background:var(--panel)}
+aside{display:grid;gap:16px}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+h2{font-family:var(--display);font-weight:600;font-size:17px;margin:0 0 10px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+dt{color:var(--muted)} dd{margin:0;font-variant-numeric:tabular-nums}
+.guess{font-family:var(--mono);font-size:11px;color:var(--signal);margin-left:6px;letter-spacing:.04em}
+ol.rules{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px}
+ol.rules b{font-weight:600}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.sw{display:flex;align-items:center;gap:8px;font-size:13px}
+.sw i{width:22px;height:22px;border-radius:5px;border:1px solid var(--line);display:block}
+.qs{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Posture analyzer · camera box · concept v00</div>
+    <h1><span class="pl" aria-hidden="true"></span>Plumb Line camera box</h1>
+    <p class="lede">A navy sensor face, a light modular body, and one teal line on the centre plane that runs through the lens and the bubble level. The same box takes a thin USB cap now, and a deeper Raspberry Pi pack when it goes wireless.</p>
+  </header>
+
+  <div class="main">
+    <div class="stage">
+      <canvas id="view" aria-label="3D model of the camera box. Drag to rotate, scroll or pinch to zoom."></canvas>
+      <div class="status" id="status">Loading model…</div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Configuration">
+          <button id="m-p1" aria-pressed="true">Phase 1 · USB</button>
+          <button id="m-p2" aria-pressed="false">Phase 2 · Wi-Fi</button>
+          <button id="m-fam" aria-pressed="false">With foot scanner</button>
+        </div>
+        <button class="tog" id="t-exp" aria-pressed="false">Exploded</button>
+        <button class="tog" id="t-sec" aria-pressed="false">Section</button>
+      </div>
+      <div class="hint">Drag to rotate · scroll or pinch to zoom. Blue blocks are a Raspberry Pi 5 and a battery, for space only.</div>
+    </div>
+
+    <aside>
+      <section class="card">
+        <h2>Size and parts</h2>
+        <dl>
+          <dt>Phase 1 (USB)</dt><dd><b>84 W × 124 H × 58 D mm</b></dd>
+          <dt>Phase 2 (Wi-Fi)</dt><dd><b>84 W × 124 H × 86 D mm</b></dd>
+          <dt>Face plate</dt><dd>84 × 124 × 12 mm, navy</dd>
+          <dt>Core body</dt><dd>84 × 124 × 34 mm</dd>
+          <dt>Back cap / Pi pack</dt><dd>12 mm / 40 mm deep</dd>
+          <dt>Edges</dt><dd>R10 sides, 4 mm chamfer at the face</dd>
+          <dt>Pack space</dt><dd>78 × 118 × 37 mm inside</dd>
+          <dt>Lens opening</dt><dd>29 × 32 mm, walls at FOV + 5°</dd>
+          <dt>Board</dt><dd>B0433 on 4 M2 standoffs, 34 mm square</dd>
+          <dt>Lens</dt><dd>Ø14, front 26 mm from PCB<span class="guess">GUESS</span></dd>
+          <dt>Bubble level</dt><dd>Ø15 × 8 mm, on the line<span class="guess">GUESS</span></dd>
+          <dt>Tripod</dt><dd>1/4"-20 brass insert under the lens axis</dd>
+          <dt>Weight</dt><dd>~150 g printed, phase 1<span class="guess">GUESS</span></dd>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>Design language, seven rules</h2>
+        <ol class="rules">
+          <li><b>Plumb line.</b> One 1.6 mm teal line on the centre plane, over front, top and back.</li>
+          <li><b>Sensor face.</b> The side that looks at or touches the client is Gymove navy.</li>
+          <li><b>Hard face, soft sides.</b> R10 edges you hold, 4 mm chamfer at the face.</li>
+          <li><b>Shadow gaps.</b> Parts meet at a 1.2 mm groove, never flush.</li>
+          <li><b>Reference marks.</b> Only functional ticks, like the lens-height marks.</li>
+          <li><b>Vertical slots.</b> Vents are rows of 2.4 mm vertical slots.</li>
+          <li><b>Light is the line.</b> In phase 2 the rear line glows as the status light.</li>
+        </ol>
+        <div class="swatches">
+          <span class="sw"><i style="background:#07131f"></i>Gymove navy</span>
+          <span class="sw"><i style="background:#dcdedc"></i>Chalk</span>
+          <span class="sw"><i style="background:#087f77"></i>Gymove teal</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Your feedback</h2>
+        <p style="margin:0 0 8px">This is a first concept (v00). We'd like your view on:</p>
+        <ol class="qs">
+          <li>Size: is 84 × 124 × 58 mm right to carry and set up?</li>
+          <li>Look: two-tone (navy face, light body), or all navy?</li>
+          <li>Anything missing for daily use in a gym or clinic?</li>
+        </ol>
+        <p style="margin:8px 0 0;font-size:14px"><a href="https://github.com/Ehs-Hass/camera-box-viewer/issues/new" target="_blank" rel="noopener" style="color:var(--signal);font-weight:600">Leave a comment on GitHub</a> <span style="color:var(--muted);font-size:13px">(free GitHub account), or reply to whoever sent you this link.</span></p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const canvas=document.getElementById('view'), status=document.getElementById('status');
+const r=new THREE.WebGLRenderer({canvas,antialias:true});
+r.setPixelRatio(Math.min(devicePixelRatio,2));
+r.toneMapping=THREE.ACESFilmicToneMapping; r.localClippingEnabled=true;
+r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const pm=new THREE.PMREMGenerator(r); scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture; scene.environmentIntensity=0.7;
+const sun=new THREE.DirectionalLight(0xffffff,2.2); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); scene.add(sun,sun.target);
+const cam=new THREE.PerspectiveCamera(30,1,1,20000);
+const ctl=new OrbitControls(cam,canvas); ctl.enableDamping=true;
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShadowMaterial({opacity:.18}));
+ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+const clip=[new THREE.Plane(new THREE.Vector3(-1,0,0),0)];
+const cache={}; let root=null, mode='p1', exploded=false, section=false;
+
+function bgColor(){return getComputedStyle(document.querySelector('.stage')).backgroundColor}
+async function toGlb(u){
+  // glTF JSON with the binary buffer inlined as base64; rebuilt into a GLB in memory
+  const j=await (await fetch(u)).json();
+  const b64=j.buffers[0].uri.split(',')[1]; delete j.buffers[0].uri;
+  const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+  let js=new TextEncoder().encode(JSON.stringify(j));
+  const jpad=(4-js.length%4)%4, bpad=(4-bin.length%4)%4;
+  const total=12+8+js.length+jpad+8+bin.length+bpad;
+  const out=new ArrayBuffer(total), dv=new DataView(out), u8=new Uint8Array(out);
+  dv.setUint32(0,0x46546C67,true); dv.setUint32(4,2,true); dv.setUint32(8,total,true);
+  dv.setUint32(12,js.length+jpad,true); dv.setUint32(16,0x4E4F534A,true); u8.set(js,20); u8.fill(0x20,20+js.length,20+js.length+jpad);
+  let o=20+js.length+jpad; dv.setUint32(o,bin.length+bpad,true); dv.setUint32(o+4,0x004E4942,true); u8.set(bin,o+8);
+  return out;
+}
+function load(u){return cache[u]??=toGlb(u).then(buf=>new Promise((ok,err)=>new GLTFLoader().parse(buf,'',g=>ok(g.scene),err)))}
+
+function prep(g){
+  g.traverse(o=>{ if(!o.isMesh) return;
+    o.castShadow=o.receiveShadow=true;
+    const n=(o.name+' '+(o.parent?.name||'')+' '+(o.parent?.parent?.name||'')).toLowerCase();
+    const m=o.material.clone(); m.side=THREE.DoubleSide;
+    m.roughness=n.includes('glass')?0.05:(n.includes('face_plate')||n.includes('glass_face'))?0.55:0.75;
+    m.metalness=n.includes('tripod')?0.9:0;
+    if(n.includes('ref_pi')||n.includes('battery')){m.transparent=true;m.opacity=.55}
+    if(n.includes('status_line')){m.emissive=new THREE.Color('#2fd1c2');m.emissiveIntensity=1.2}
+    if(n.includes('level')){m.transparent=true;m.opacity=.85}
+    o.material=m; o.userData.n=n; o.userData.p0=o.position.clone();
+  });
+}
+
+async function build(){
+  status.textContent='Loading model…';
+  const files=mode==='fam'?['foot-scanner-massing-v00.gltf.json','posture-camera-box-p2-v00.gltf.json']:[mode==='p2'?'posture-camera-box-p2-v00.gltf.json':'posture-camera-box-p1-v00.gltf.json'];
+  let scenes;
+  try{ scenes=await Promise.all(files.map(load)); }
+  catch(e){ status.textContent='Model failed to load. Reload the page to try again.'; return; }
+  if(root) scene.remove(root);
+  root=new THREE.Group();
+  scenes.forEach((s,i)=>{
+    const g=s.clone(true); prep(g);
+    const w=new THREE.Group(); const inner=new THREE.Group(); inner.add(g); inner.rotation.x=Math.PI/2; w.add(inner);
+    if(mode==='fam' && i===1){w.position.set(330,0,-60); w.rotation.y=-0.5}
+    root.add(w);
+  });
+  scene.add(root); applyState(true); status.textContent='';
+}
+
+function applyState(refit){
+  root.updateMatrixWorld(true);
+  let box=new THREE.Box3().setFromObject(root); const L=box.getSize(new THREE.Vector3()).length();
+  root.traverse(o=>{ if(!o.isMesh) return;
+    const n=o.userData.n; o.position.copy(o.userData.p0);
+    o.material.clippingPlanes=section&&mode!=='fam'?clip:[];
+    if(exploded&&mode!=='fam'){
+      let dz=0;
+      if(n.includes('face_plate')||n.includes('plumb_line ')) dz=1;
+      if(/back_cap|smart_pack|status_line|plumb_line_back|ref_pi|battery/.test(n)) dz=-1.2;
+      if(n.includes('ref_camera')||n.includes('ref_lens')) dz=.45;
+      if(dz){ const wp=o.parent.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,0,dz*L*.33)); o.parent.worldToLocal(wp); o.position.copy(wp); }
+    }
+  });
+  root.updateMatrixWorld(true);
+  box=new THREE.Box3().setFromObject(root);
+  const c=box.getCenter(new THREE.Vector3()), size=box.getSize(new THREE.Vector3()), S=size.length();
+  ground.position.set(c.x,box.min.y,c.z); ground.scale.setScalar(S*20);
+  sun.position.copy(c).add(new THREE.Vector3(S,S*2,S*1.4)); sun.target.position.copy(c);
+  const sc=sun.shadow.camera; sc.left=sc.bottom=-S; sc.right=sc.top=S; sc.near=S/20; sc.far=S*6; sc.updateProjectionMatrix();
+  if(refit){
+    const d=section?new THREE.Vector3(1,.15,.05):new THREE.Vector3(.75,.35,1.3);
+    if(mode==='fam') d.set(1.2,.7,1.4);
+    cam.position.copy(c).addScaledVector(d.normalize(),S*1.9); cam.near=S/50; cam.far=S*50; cam.updateProjectionMatrix();
+    ctl.target.copy(c); ctl.update();
+  }
+}
+
+function resize(){ const w=canvas.clientWidth,h=canvas.clientHeight; r.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(canvas);
+const mq=matchMedia('(prefers-color-scheme: dark)');
+function setBg(){ scene.background=new THREE.Color(bgColor()); }
+mq.addEventListener?.('change',setBg); new MutationObserver(setBg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+function setMode(m){ mode=m; for(const k of ['p1','p2','fam']) document.getElementById('m-'+k).setAttribute('aria-pressed',String(k===m)); build(); }
+document.getElementById('m-p1').onclick=()=>setMode('p1');
+document.getElementById('m-p2').onclick=()=>setMode('p2');
+document.getElementById('m-fam').onclick=()=>setMode('fam');
+document.getElementById('t-exp').onclick=e=>{exploded=!exploded;e.currentTarget.setAttribute('aria-pressed',String(exploded));if(root)applyState(true)};
+document.getElementById('t-sec').onclick=e=>{section=!section;e.currentTarget.setAttribute('aria-pressed',String(section));if(root)applyState(true)};
+
+resize(); setBg(); build();
+(function loop(){ requestAnimationFrame(loop); ctl.update(); r.render(scene,cam); })();
+</script>
+</body>
+</html>
