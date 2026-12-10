@@ -54,9 +54,9 @@ ol.rules b{font-weight:600}
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Posture analyzer · camera box · concept v00</div>
+    <div class="eyebrow">Posture analyzer · camera box · concept v01</div>
     <h1><span class="pl" aria-hidden="true"></span>Plumb Line camera box</h1>
-    <p class="lede">A navy sensor face, a light modular body, and one teal line on the centre plane that runs through the lens and the bubble level. The same box takes a thin USB cap now, and a deeper Raspberry Pi pack when it goes wireless.</p>
+    <p class="lede">A navy sensor face, a light modular body, and one teal line on the centre plane that runs through the lens and the bubble level. The USB camera box is complete on its own. To go wireless, a Wi-Fi pack slides onto rails on its back and plugs into its USB-C port, so every existing box can be upgraded.</p>
   </header>
 
   <div class="main">
@@ -66,7 +66,7 @@ ol.rules b{font-weight:600}
       <div class="controls">
         <div class="seg" role="group" aria-label="Configuration">
           <button id="m-p1" aria-pressed="true">Phase 1 · USB</button>
-          <button id="m-p2" aria-pressed="false">Phase 2 · Wi-Fi</button>
+          <button id="m-p2" aria-pressed="false">Phase 2 · + Wi-Fi pack</button>
           <button id="m-fam" aria-pressed="false">With foot scanner</button>
         </div>
         <button class="tog" id="t-exp" aria-pressed="false">Exploded</button>
@@ -80,12 +80,15 @@ ol.rules b{font-weight:600}
         <h2>Size and parts</h2>
         <dl>
           <dt>Phase 1 (USB)</dt><dd><b>84 W × 124 H × 58 D mm</b></dd>
-          <dt>Phase 2 (Wi-Fi)</dt><dd><b>84 W × 124 H × 86 D mm</b></dd>
+          <dt>With Wi-Fi pack</dt><dd><b>84 W × 124 H × 98 D mm</b></dd>
           <dt>Face plate</dt><dd>84 × 124 × 12 mm, navy</dd>
           <dt>Core body</dt><dd>84 × 124 × 34 mm</dd>
-          <dt>Back cap / Pi pack</dt><dd>12 mm / 40 mm deep</dd>
+          <dt>Back cap</dt><dd>12 mm, with 2 slide rails</dd>
+          <dt>Wi-Fi pack</dt><dd>84 × 124 × 40 mm, clip-on</dd>
           <dt>Edges</dt><dd>R10 sides, 4 mm chamfer at the face</dd>
-          <dt>Pack space</dt><dd>78 × 118 × 37 mm inside</dd>
+          <dt>Pack space</dt><dd>78 × 118 × 31 mm inside</dd>
+          <dt>Pack link</dt><dd>Short USB-C cable into the box's port</dd>
+          <dt>Pack tripod</dt><dd>2nd 1/4"-20 thread under the pack</dd>
           <dt>Lens opening</dt><dd>29 × 32 mm, walls at FOV + 5°</dd>
           <dt>Board</dt><dd>B0433 on 4 M2 standoffs, 34 mm square</dd>
           <dt>Lens</dt><dd>Ø14, front 26 mm from PCB<span class="guess">GUESS</span></dd>
@@ -117,7 +120,8 @@ ol.rules b{font-weight:600}
         <h2>Your feedback</h2>
         <p style="margin:0 0 8px">This is a first concept (v00). We'd like your view on:</p>
         <ol class="qs">
-          <li>Size: is 84 × 124 × 58 mm right to carry and set up?</li>
+          <li>Size: is 84 × 124 × 58 mm (98 mm with the Wi-Fi pack) right to carry and set up?</li>
+          <li>Is sliding the Wi-Fi pack on from above easy enough?</li>
           <li>Look: two-tone (navy face, light body), or all navy?</li>
           <li>Anything missing for daily use in a gym or clinic?</li>
         </ol>
@@ -182,7 +186,7 @@ function prep(g){
 
 async function build(){
   status.textContent='Loading model…';
-  const files=mode==='fam'?['foot-scanner-massing-v00.gltf.json','posture-camera-box-p2-v00.gltf.json']:[mode==='p2'?'posture-camera-box-p2-v00.gltf.json':'posture-camera-box-p1-v00.gltf.json'];
+  const files=mode==='fam'?['foot-scanner-massing-v00.gltf.json','posture-camera-box-p2-v01.gltf.json']:[mode==='p2'?'posture-camera-box-p2-v01.gltf.json':'posture-camera-box-p1-v01.gltf.json'];
   let scenes;
   try{ scenes=await Promise.all(files.map(load)); }
   catch(e){ status.textContent='Model failed to load. Reload the page to try again.'; return; }
@@ -206,7 +210,7 @@ function applyState(refit){
     if(exploded&&mode!=='fam'){
       let dz=0;
       if(n.includes('face_plate')||n.includes('plumb_line ')) dz=1;
-      if(/back_cap|smart_pack|status_line|plumb_line_back|ref_pi|battery/.test(n)) dz=-1.2;
+      if(/smart_pack|status_line|ref_pi|battery|insert_2/.test(n)) dz=-0.8;
       if(n.includes('ref_camera')||n.includes('ref_lens')) dz=.45;
       if(dz){ const wp=o.parent.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,0,dz*L*.33)); o.parent.worldToLocal(wp); o.position.copy(wp); }
     }

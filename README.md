@@ -1,6 +1,6 @@
 # Camera box viewer
 
-Interactive 3D concept (v00) of the Gymove posture-analyzer camera box, with dimensions and design rules.
+Interactive 3D concept (v01, clip-on Wi-Fi pack) of the Gymove posture-analyzer camera box, with dimensions and design rules.
 
 **Open it:** https://ehs-hass.github.io/camera-box-viewer/
 
