@@ -54,9 +54,9 @@ ol.rules b{font-weight:600}
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Posture analyzer · camera box · concept v01</div>
+    <div class="eyebrow">Gymove posture analyzer · camera box · concept v02</div>
     <h1><span class="pl" aria-hidden="true"></span>Plumb Line camera box</h1>
-    <p class="lede">A navy sensor face, a light modular body, and one teal line on the centre plane that runs through the lens and the bubble level. The USB camera box is complete on its own. To go wireless, a Wi-Fi pack slides onto rails on its back and plugs into its USB-C port, so every existing box can be upgraded.</p>
+    <p class="lede">A white face with the Gymove logo, a navy body, and one teal line on the centre plane that runs through the lens and the bubble level. The USB camera box is complete on its own. To go wireless, a Wi-Fi pack slides onto rails on its back and plugs into its USB-C port, so every existing box can be upgraded.</p>
   </header>
 
   <div class="main">
@@ -81,7 +81,7 @@ ol.rules b{font-weight:600}
         <dl>
           <dt>Phase 1 (USB)</dt><dd><b>84 W × 124 H × 58 D mm</b></dd>
           <dt>With Wi-Fi pack</dt><dd><b>84 W × 124 H × 98 D mm</b></dd>
-          <dt>Face plate</dt><dd>84 × 124 × 12 mm, navy</dd>
+          <dt>Face plate</dt><dd>84 × 124 × 12 mm, white, Gymove logo below the lens</dd>
           <dt>Core body</dt><dd>84 × 124 × 34 mm</dd>
           <dt>Back cap</dt><dd>12 mm, with 2 slide rails</dd>
           <dt>Wi-Fi pack</dt><dd>84 × 124 × 40 mm, clip-on</dd>
@@ -102,7 +102,7 @@ ol.rules b{font-weight:600}
         <h2>Design language, seven rules</h2>
         <ol class="rules">
           <li><b>Plumb line.</b> One 1.6 mm teal line on the centre plane, over front, top and back.</li>
-          <li><b>Sensor face.</b> The side that looks at or touches the client is Gymove navy.</li>
+          <li><b>Brand face.</b> The side that faces the client is white and carries the Gymove logo; the body is navy.</li>
           <li><b>Hard face, soft sides.</b> R10 edges you hold, 4 mm chamfer at the face.</li>
           <li><b>Shadow gaps.</b> Parts meet at a 1.2 mm groove, never flush.</li>
           <li><b>Reference marks.</b> Only functional ticks, like the lens-height marks.</li>
@@ -110,8 +110,8 @@ ol.rules b{font-weight:600}
           <li><b>Light is the line.</b> In phase 2 the rear line glows as the status light.</li>
         </ol>
         <div class="swatches">
-          <span class="sw"><i style="background:#07131f"></i>Gymove navy</span>
-          <span class="sw"><i style="background:#dcdedc"></i>Chalk</span>
+          <span class="sw"><i style="background:#f2f4f4"></i>White</span>
+          <span class="sw"><i style="background:#0f2a4d"></i>Gymove navy</span>
           <span class="sw"><i style="background:#087f77"></i>Gymove teal</span>
         </div>
       </section>
@@ -122,7 +122,7 @@ ol.rules b{font-weight:600}
         <ol class="qs">
           <li>Size: is 84 × 124 × 58 mm (98 mm with the Wi-Fi pack) right to carry and set up?</li>
           <li>Is sliding the Wi-Fi pack on from above easy enough?</li>
-          <li>Look: two-tone (navy face, light body), or all navy?</li>
+          <li>Look: is the logo the right size and place?</li>
           <li>Anything missing for daily use in a gym or clinic?</li>
         </ol>
         <p style="margin:8px 0 0;font-size:14px"><a href="https://github.com/Ehs-Hass/camera-box-viewer/issues/new" target="_blank" rel="noopener" style="color:var(--signal);font-weight:600">Leave a comment on GitHub</a> <span style="color:var(--muted);font-size:13px">(free GitHub account), or reply to whoever sent you this link.</span></p>
@@ -184,9 +184,18 @@ function prep(g){
   });
 }
 
+let decalTex=null;
+function addDecal(g){
+  if(!decalTex){decalTex=new THREE.TextureLoader().load('gymove-logo-decal.png');decalTex.colorSpace=THREE.SRGBColorSpace;decalTex.anisotropy=8;}
+  let host=null; g.traverse(o=>{if(!host&&o.isMesh&&o.userData.n&&o.userData.n.includes('face_plate'))host=o;});
+  if(!host) return;
+  const m=new THREE.MeshStandardMaterial({map:decalTex,transparent:true,alphaTest:0.04,depthWrite:false,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-2});
+  const d=new THREE.Mesh(new THREE.PlaneGeometry(32,32*257/230),m); d.position.set(0,-30,0.15); d.receiveShadow=true; d.userData.decal=true;
+  host.add(d);
+}
 async function build(){
   status.textContent='Loading model…';
-  const files=mode==='fam'?['foot-scanner-massing-v00.gltf.json','posture-camera-box-p2-v01.gltf.json']:[mode==='p2'?'posture-camera-box-p2-v01.gltf.json':'posture-camera-box-p1-v01.gltf.json'];
+  const files=mode==='fam'?['foot-scanner-massing-v00.gltf.json','posture-camera-box-p2-v02.gltf.json']:[mode==='p2'?'posture-camera-box-p2-v02.gltf.json':'posture-camera-box-p1-v02.gltf.json'];
   let scenes;
   try{ scenes=await Promise.all(files.map(load)); }
   catch(e){ status.textContent='Model failed to load. Reload the page to try again.'; return; }
@@ -194,6 +203,7 @@ async function build(){
   root=new THREE.Group();
   scenes.forEach((s,i)=>{
     const g=s.clone(true); prep(g);
+    if(files[i].startsWith('posture')) addDecal(g);
     const w=new THREE.Group(); const inner=new THREE.Group(); inner.add(g); inner.rotation.x=Math.PI/2; w.add(inner);
     if(mode==='fam' && i===1){w.position.set(330,0,-60); w.rotation.y=-0.5}
     root.add(w);
@@ -205,6 +215,7 @@ function applyState(refit){
   root.updateMatrixWorld(true);
   let box=new THREE.Box3().setFromObject(root); const L=box.getSize(new THREE.Vector3()).length();
   root.traverse(o=>{ if(!o.isMesh) return;
+    if(o.userData.decal){o.material.clippingPlanes=section&&mode!=='fam'?clip:[];return;}
     const n=o.userData.n; o.position.copy(o.userData.p0);
     o.material.clippingPlanes=section&&mode!=='fam'?clip:[];
     if(exploded&&mode!=='fam'){
