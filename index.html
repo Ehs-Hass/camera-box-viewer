@@ -187,15 +187,17 @@ function prep(g){
 let decalTex=null;
 function addDecal(g){
   if(!decalTex){decalTex=new THREE.TextureLoader().load('gymove-logo-decal.png');decalTex.colorSpace=THREE.SRGBColorSpace;decalTex.anisotropy=8;}
-  let host=null; g.traverse(o=>{if(!host&&o.isMesh&&o.userData.n&&o.userData.n.includes('face_plate'))host=o;});
+  let host=null; g.traverse(o=>{if(!host&&o.isMesh&&o.userData.n&&(o.userData.n.includes('face_plate')||o.userData.n.includes('glass_face')))host=o;});
   if(!host) return;
   const m=new THREE.MeshStandardMaterial({map:decalTex,transparent:true,alphaTest:0.04,depthWrite:false,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-2});
-  const d=new THREE.Mesh(new THREE.PlaneGeometry(32,32*257/230),m); d.position.set(0,-30,0.15); d.receiveShadow=true; d.userData.decal=true;
+  const foot=host.userData.n.includes('glass_face'), w=foot?60:32;
+  const d=new THREE.Mesh(new THREE.PlaneGeometry(w,w*257/230),m);
+  if(foot){d.rotation.x=-Math.PI/2; d.position.set(0,64.12,162);} else d.position.set(0,-30,0.15); d.receiveShadow=true; d.userData.decal=true;
   host.add(d);
 }
 async function build(){
   status.textContent='Loading model…';
-  const files=mode==='fam'?['foot-scanner-massing-v00.gltf.json','posture-camera-box-p2-v02.gltf.json']:[mode==='p2'?'posture-camera-box-p2-v02.gltf.json':'posture-camera-box-p1-v02.gltf.json'];
+  const files=mode==='fam'?['foot-scanner-massing-v01.gltf.json','posture-camera-box-p2-v02.gltf.json']:[mode==='p2'?'posture-camera-box-p2-v02.gltf.json':'posture-camera-box-p1-v02.gltf.json'];
   let scenes;
   try{ scenes=await Promise.all(files.map(load)); }
   catch(e){ status.textContent='Model failed to load. Reload the page to try again.'; return; }
@@ -203,7 +205,7 @@ async function build(){
   root=new THREE.Group();
   scenes.forEach((s,i)=>{
     const g=s.clone(true); prep(g);
-    if(files[i].startsWith('posture')) addDecal(g);
+    addDecal(g);
     const w=new THREE.Group(); const inner=new THREE.Group(); inner.add(g); inner.rotation.x=Math.PI/2; w.add(inner);
     if(mode==='fam' && i===1){w.position.set(330,0,-60); w.rotation.y=-0.5}
     root.add(w);
